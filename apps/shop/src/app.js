@@ -32,7 +32,10 @@ const state = {
   accountBusy: false,
   accountRewards: [],
   accountRedemptions: [],
-  accountRewardsLoading: false
+  accountRewardsLoading: false,
+  accountInvoices: [],
+  accountDebtTotal: 0,
+  accountInvoicesLoading: false
 };
 
 let booted = false;
@@ -369,7 +372,12 @@ if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
     openCheckout,
     openLoyalty,
     openTrack,
-    openAccount
+    openAccount,
+    renderAccountPanel,
+    renderAccountDebtSection,
+    renderAccountInvoicesSection,
+    cardFrontInner,
+    cardStageHtml
   };
 }
 
@@ -698,6 +706,8 @@ function renderProducts() {
     const discount = Math.max(0, Number(product.discount_percent) || 0);
     const stock = stockInfo(product.stock_status);
     const out = product.stock_status === 'out';
+    const availableRaw = Number(product.available_quantity);
+    const hasAvailable = product.available_quantity != null && Number.isFinite(availableRaw);
 
     return `
       <article class="product-card" data-action="openProduct" data-id="${escapeHtml(product.id)}" tabindex="0" role="button" aria-label="${escapeHtml(product.name)}">
@@ -711,6 +721,7 @@ function renderProducts() {
         <div class="product-body">
           <span class="product-category">${escapeHtml(product.category || 'منتج')}</span>
           <h3 class="product-name">${escapeHtml(product.name)}</h3>
+          ${hasAvailable ? `<span class="product-qty${out ? ' out' : ''}">الكمية المتاحة: ${formatNumber(availableRaw)}</span>` : ''}
           <div class="product-foot">
             <div class="product-price-row">
               <span class="product-price">${formatMoney(finalPrice)}</span>
@@ -807,6 +818,8 @@ function openProduct(id, updateUrl = true) {
   const finalPrice = Number(product.final_price) || 0;
   const discount = Math.max(0, Number(product.discount_percent) || 0);
   const stock = stockInfo(product.stock_status);
+  const availableRaw = Number(product.available_quantity);
+  const hasAvailable = product.available_quantity != null && Number.isFinite(availableRaw);
 
   const media = document.getElementById('pdMedia');
   if (media) {
@@ -823,7 +836,9 @@ function openProduct(id, updateUrl = true) {
 
   const stockEl = document.getElementById('pdStock');
   if (stockEl) {
-    stockEl.textContent = stock.label;
+    stockEl.textContent = hasAvailable
+      ? `${stock.label} • الكمية: ${formatNumber(availableRaw)}`
+      : stock.label;
     stockEl.className = `stock-pill ${stock.className}`;
   }
 
@@ -1308,7 +1323,6 @@ function cardDate(value) {
 function cardFrontInner(model, opts = {}) {
   const qrHtml = opts.qrUrl ? `<img src="${escapeHtml(opts.qrUrl)}" alt="QR">` : '';
   const qrRole = opts.qrUrl ? '' : ' data-role="qr"';
-  const pointValue = Number(model.settings.point_value) || 0;
   return `
     <div class="slc-head">
       <div class="slc-brand">
@@ -1325,10 +1339,9 @@ function cardFrontInner(model, opts = {}) {
     <div class="slc-name" dir="auto">${escapeHtml(model.name)}</div>
     <div class="slc-code">${escapeHtml(model.code)}</div>
     <div class="slc-bottom">
-      <div class="slc-metrics">
-        <span>Points</span>
-        <strong>${formatNumber(model.points)}</strong>
-        <small>≈ ${formatMoney(model.points * pointValue)}</small>
+      <div class="slc-card-tag">
+        <span class="slc-label">QR</span>
+        <strong>امسح الرمز لعرض البطاقة</strong>
       </div>
       <div class="slc-qr"${qrRole}>${qrHtml}</div>
     </div>
@@ -1491,27 +1504,13 @@ async function lookupLoyalty(code) {
     }
 
     const model = cardModelFromLoyalty(data);
-    const settings = model.settings || {};
-    const enabled = Boolean(settings.enabled);
-    const pointValue = Number(settings.point_value) || 0;
-    const minRedeem = Number(settings.min_redeem_points) || 0;
 
     if (result) {
       result.innerHTML = `
         ${cardStageHtml(model)}
-        <div class="loyalty-balance">
-          <div class="lb-name">${escapeHtml(model.name)}</div>
-          <div class="lb-points">${formatNumber(model.points)} <small>نقطة</small></div>
-          <div class="lb-value">قيمتها ≈ ${formatMoney(model.points * pointValue)}</div>
-          <div class="lb-hint">
-            ${enabled
-              ? `الحد الأدنى للاستبدال ${formatNumber(minRedeem)} نقطة`
-              : 'برنامج النقاط غير مفعّل حالياً.'}
-          </div>
-        </div>
         <div class="loyalty-public-note">
           <i class="fas fa-lock"></i>
-          <span>لعرض سجل النقاط واستبدال المكافآت، سجّل الدخول إلى حسابك.</span>
+          <span>لعرض نقاطك وسجل فواتيرك واستبدال المكافآت، سجّل الدخول إلى حسابك.</span>
         </div>
         <button type="button" class="btn btn-primary btn-block" style="margin-bottom:8px" data-action="openAccount">
           <i class="fas fa-user-circle"></i> الدخول إلى حسابي
@@ -1627,6 +1626,8 @@ function clearAccountSession() {
   state.accountToken = '';
   state.accountRewards = [];
   state.accountRedemptions = [];
+  state.accountInvoices = [];
+  state.accountDebtTotal = 0;
   writeStorage(ACCOUNT_KEY, '');
   setHidden('accountAuth', false);
   setHidden('accountPanel', true);
@@ -1812,8 +1813,12 @@ function renderAccountPanel() {
           ? `الحد الأدنى للاستبدال ${formatNumber(minRedeem)} نقطة`
           : 'برنامج النقاط غير مفعّل حالياً.'}</div>
       </div>
+      <div id="accountDebtSection"></div>
       <div id="accountRewardsSection" class="account-rewards">
         <div class="mini-loading"><i class="fas fa-spinner fa-spin"></i> جاري تحميل المكافآت...</div>
+      </div>
+      <div id="accountInvoicesSection" class="account-invoices">
+        <div class="mini-loading"><i class="fas fa-spinner fa-spin"></i> جاري تحميل الفواتير...</div>
       </div>
       <div class="account-panel-actions">
         <button type="button" class="btn btn-outline btn-sm" data-action="copyLoyaltyLink">
@@ -1834,6 +1839,137 @@ function renderAccountPanel() {
   const card = document.querySelector('#accountModal .modal-card');
   if (card) card.scrollTop = 0;
   loadAccountRewards();
+  loadAccountInvoices();
+}
+
+function formatDateOnly(value) {
+  if (!value) return '';
+  try {
+    return new Date(value).toLocaleDateString('ar-DZ-u-nu-latn', { dateStyle: 'medium' });
+  } catch {
+    return String(value);
+  }
+}
+
+function invoiceStatusInfo(status) {
+  if (status === 'paid') return { label: 'مدفوعة', className: 'paid' };
+  if (status === 'partial') return { label: 'جزئية', className: 'partial' };
+  if (status === 'debt') return { label: 'دين', className: 'debt' };
+  return { label: status || 'غير معروفة', className: 'partial' };
+}
+
+function invoiceCardHtml(invoice) {
+  const items = Array.isArray(invoice.items) ? invoice.items : [];
+  const status = invoiceStatusInfo(invoice.status);
+  const discount = Number(invoice.discount) || 0;
+  const pointsDiscount = Number(invoice.points_discount) || 0;
+  const remaining = Number(invoice.remaining) || 0;
+
+  return `
+    <article class="invoice-card">
+      <div class="invoice-head">
+        <div>
+          <strong>فاتورة #${escapeHtml(invoice.invoice_number)}</strong>
+          <small>${escapeHtml(formatDate(invoice.created_at))}</small>
+        </div>
+        <span class="invoice-status ${status.className}">${status.label}</span>
+      </div>
+      <div class="invoice-items">
+        ${items.length
+          ? items.map((item) => `
+              <div class="invoice-item">
+                <span>${escapeHtml(item.name)} × ${formatNumber(item.quantity)}</span>
+                <span>${formatMoney(item.line_total)}</span>
+              </div>
+            `).join('')
+          : '<div class="invoice-item"><span>لا توجد تفاصيل</span><span>—</span></div>'}
+      </div>
+      <div class="invoice-totals">
+        <div><span>المجموع الفرعي</span><span>${formatMoney(invoice.subtotal)}</span></div>
+        ${discount > 0 ? `<div><span>الخصم</span><span>- ${formatMoney(discount)}</span></div>` : ''}
+        ${pointsDiscount > 0 ? `<div><span>خصم النقاط</span><span>- ${formatMoney(pointsDiscount)}</span></div>` : ''}
+        <div class="total"><span>الإجمالي</span><strong>${formatMoney(invoice.total)}</strong></div>
+        <div><span>المدفوع</span><span>${formatMoney(invoice.paid)}</span></div>
+        ${remaining > 0 ? `<div class="remaining"><span>المتبقي (دين)</span><strong>${formatMoney(remaining)}</strong></div>` : ''}
+      </div>
+      ${invoice.due_date ? `<div class="invoice-due"><i class="far fa-calendar"></i> تاريخ السداد: ${escapeHtml(formatDateOnly(invoice.due_date))}</div>` : ''}
+    </article>
+  `;
+}
+
+function renderAccountDebtSection() {
+  const el = document.getElementById('accountDebtSection');
+  if (!el) return;
+  if (state.accountInvoicesLoading) {
+    el.innerHTML = '';
+    return;
+  }
+
+  const debt = Number(state.accountDebtTotal) || 0;
+  el.innerHTML = `
+    <div class="account-debt ${debt > 0 ? 'has-debt' : 'no-debt'}">
+      <div class="account-debt-icon"><i class="fas fa-${debt > 0 ? 'triangle-exclamation' : 'circle-check'}"></i></div>
+      <div class="account-debt-main">
+        <span>${debt > 0 ? 'إجمالي المتبقي عليك (دين)' : 'حالة الحساب'}</span>
+        <strong>${debt > 0 ? formatMoney(debt) : 'لا يوجد دين مستحق'}</strong>
+      </div>
+    </div>
+  `;
+}
+
+function renderAccountInvoicesSection() {
+  const el = document.getElementById('accountInvoicesSection');
+  if (!el) return;
+
+  if (state.accountInvoicesLoading) {
+    el.innerHTML = '<div class="mini-loading"><i class="fas fa-spinner fa-spin"></i> جاري تحميل الفواتير...</div>';
+    return;
+  }
+
+  const invoices = state.accountInvoices || [];
+  if (!invoices.length) {
+    el.innerHTML = `
+      <div class="account-section-head"><h3>فواتيري</h3><span>0</span></div>
+      <p class="account-empty">لا توجد فواتير سابقة.</p>
+    `;
+    return;
+  }
+
+  el.innerHTML = `
+    <div class="account-section-head">
+      <h3>فواتيري</h3>
+      <span>${formatNumber(invoices.length)} فاتورة</span>
+    </div>
+    <div class="invoice-list">
+      ${invoices.map(invoiceCardHtml).join('')}
+    </div>
+  `;
+}
+
+async function loadAccountInvoices() {
+  if (!state.accountToken || !supabase) return;
+  state.accountInvoicesLoading = true;
+  renderAccountDebtSection();
+  renderAccountInvoicesSection();
+
+  try {
+    const { data, error } = await supabase.rpc('customer_list_invoices', { p_token: state.accountToken });
+    if (error) throw error;
+    if (data?.error === 'session_expired') {
+      clearAccountSession();
+      return;
+    }
+    state.accountInvoices = data?.ok ? (data.invoices || []) : [];
+    state.accountDebtTotal = data?.ok ? Number(data.debt_total) || 0 : 0;
+  } catch (error) {
+    console.warn('loadAccountInvoices failed:', error);
+    state.accountInvoices = [];
+    state.accountDebtTotal = 0;
+  } finally {
+    state.accountInvoicesLoading = false;
+    renderAccountDebtSection();
+    renderAccountInvoicesSection();
+  }
 }
 
 function rewardStatusLabel(status) {

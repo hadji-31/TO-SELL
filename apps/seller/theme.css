@@ -271,7 +271,11 @@ body[data-theme="dark"] .sale-customer-bar{background:rgba(17,24,39,.6);border-c
 .data-table tr:hover td{background:rgba(99,102,241,.05)}
 body[data-theme="dark"] .data-table th{background:var(--grad-primary-2);color:#fff}
 body[data-theme="dark"] .data-table td{border-color:rgba(255,255,255,.08)}
-body[data-theme="dark"] .data-table tr:hover td{background:rgba(129,140,248,.08)}.data-table .thumb,.data-table .thumb-placeholder{background:rgba(238,242,255,.9);border-radius:10px}
+body[data-theme="dark"] .data-table tr:hover td{background:rgba(129,140,248,.08)}.data-table .thumb,.data-table .thumb-placeholder{background:rgba(238,242,255,.9);border-radius:14px}
+@media(max-width:768px){
+  .data-table .thumb,.data-table .thumb-placeholder{width:56px;height:56px;border-radius:12px}
+  .data-table .thumb-placeholder{font-size:20px}
+}
 .data-table .low-stock{color:var(--danger);font-family:var(--font-num);font-weight:800}
 
 /* Status pills */
@@ -478,6 +482,8 @@ body[data-theme="dark"] .confirm-summary{background:rgba(15,23,42,.55);border-co
 .lc-code{font-family:'Space Grotesk',ui-monospace,monospace;font-size:14px;letter-spacing:.12em;color:rgba(255,255,255,.8);position:relative;z-index:1}
 .lc-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;position:relative;z-index:1}
 .lc-metrics{display:flex;flex-direction:column;gap:2px}
+.lc-card-tag{display:flex;flex-direction:column;gap:2px}
+.lc-card-tag strong{font-size:12px;font-weight:700;color:rgba(255,255,255,.85);line-height:1.4}
 .lc-metrics span{font-family:'Space Grotesk',ui-monospace,monospace;font-size:8px;letter-spacing:.14em;color:rgba(255,255,255,.62);text-transform:uppercase}
 .lc-metrics strong{font-family:'Space Grotesk',ui-monospace,monospace;font-size:21px;line-height:1.1;font-weight:600}
 .lc-metrics small{font-size:9px;color:rgba(255,255,255,.7)}

@@ -109,6 +109,7 @@ async function main() {
   log('Anon public views');
   await client.query('set role anon');
   const catalog = await client.query('select count(*)::int as n from public.public_catalog');
+  const catalogCols = await client.query('select stock_status, available_quantity from public.public_catalog limit 1');
   const storeView = await client.query('select name, loyalty_enabled from public.public_store');
   let anonCustomersError = null;
   try {
@@ -117,7 +118,7 @@ async function main() {
     anonCustomersError = error.message;
   }
   await client.query('reset role');
-  console.log({ catalog: catalog.rows[0], store: storeView.rows[0], anonCustomersError });
+  console.log({ catalog: catalog.rows[0], catalogCols: catalogCols.rows[0], store: storeView.rows[0], anonCustomersError });
 
   log('Authenticated seller view + RLS');
   await client.query(`select set_config('request.jwt.claim.sub', $1, false)`, [userId]);
@@ -168,7 +169,7 @@ async function main() {
   await client.query('set role anon');
   const loyalty = await client.query(`select public.get_loyalty('A7K2-9QX4') as result`);
   await client.query('reset role');
-  console.log(loyalty.rows[0].result);
+  console.log({ loyalty: loyalty.rows[0].result, leaksPoints: Object.hasOwn(loyalty.rows[0].result || {}, 'balance') });
 
   log('Submit order (anon)');
   await client.query('set role anon');
@@ -679,7 +680,8 @@ async function main() {
     privacy: {
       keys: Object.keys(publicCard.rows[0].result || {}),
       leaksHistory: JSON.stringify(publicCard.rows[0].result || {}).includes('history'),
-      leaksTotalSpent: JSON.stringify(publicCard.rows[0].result || {}).includes('total_spent')
+      leaksTotalSpent: JSON.stringify(publicCard.rows[0].result || {}).includes('total_spent'),
+      leaksPoints: Object.hasOwn(publicCard.rows[0].result || {}, 'balance')
     },
     rewards: {
       redeem: redeem1.rows[0].result,
@@ -696,6 +698,27 @@ async function main() {
     dashboard: dashboard.rows[0].result,
     auditRows: auditCount.rows[0].n,
     directRewardWriteError
+  });
+
+  log('Customer invoices + debt');
+  await client.query('set role anon');
+  const customerInvoices = await client.query(
+    `select public.customer_list_invoices($1) as result`,
+    [rewardToken]
+  );
+  const badTokenInvoices = await client.query(
+    `select public.customer_list_invoices('bad-token') as result`
+  );
+  await client.query('reset role');
+  const invoicePayload = customerInvoices.rows[0].result;
+  console.log({
+    ok: invoicePayload?.ok,
+    count: invoicePayload?.invoices?.length,
+    debtTotal: invoicePayload?.debt_total,
+    totalSpent: invoicePayload?.total_spent,
+    hasItems: invoicePayload?.invoices?.some((inv) => Array.isArray(inv.items) && inv.items.length > 0),
+    leaksPurchasePrice: JSON.stringify(invoicePayload || {}).includes('purchase_price'),
+    badToken: badTokenInvoices.rows[0].result
   });
 
   log('All checks done');

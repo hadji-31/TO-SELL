@@ -26,6 +26,9 @@ The existing `../seller-store.html` is not modified. It remains the local fallba
 - Per-customer loyalty cards: front/back flip, QR + Code128 barcode, both-side print (85×54 mm), combined PNG, WhatsApp share, and a shop card page.
 - Customer accounts: register once with the loyalty code + phone, then log in with phone/card + PIN. The account shows the card, points, and loyalty history. PINs are bcrypt-hashed and sessions last 30 days; the seller can reset a PIN or revoke the account.
 - Loyalty v2: a locked `loyalty_accounts` balance, `balance_after` on every ledger row, idempotent manual adjustments with per-operation/daily caps, a rewards catalog, customer redemption requests, seller fulfillment/cancellation with automatic point refunds, an audit log, and a seller loyalty dashboard.
+- The seller loyalty page lists customers with active loyalty accounts and their current points.
+- The shop shows available quantity for each product (after accepted-order reservations).
+- The customer account shows points, all previous invoices with items, and the total outstanding debt. Loyalty cards no longer show the customer's personal points balance; points are shown inside the account.
 
 ## Quick start
 
@@ -220,14 +223,14 @@ npx supabase db push
 Then in the seller app → **الإعدادات** set **رابط صفحة التسوق** (for example `https://shop.yourdomain.com` or `http://localhost:4175`). The loyalty card QR and share link use this URL.
 
 - **Loyalty cards:** every customer gets a card automatically. Seller → **الزبائن** → the ID-card icon. The card flips between a front (name, code, points, QR) and a back (Code128 barcode, loyalty rules, store phone/address/hours). You can print both sides at 85×54 mm, download a combined PNG, share it, copy its link, or regenerate the code. The shop opens the same card from `?loyalty=CODE`.
-- **Customer accounts:** the customer opens **حسابي** in the shop and either creates an account (loyalty code + phone + PIN) or logs in (phone or card code + PIN). The account shows the flip card, points, cash value, rewards, redemption requests, and last 50 loyalty movements. It does not expose orders, invoices, debts, or seller data.
+- **Customer accounts:** the customer opens **حسابي** in the shop and either creates an account (loyalty code + phone + PIN) or logs in (phone or card code + PIN). The account shows the flip card (without a personal points balance), points, cash value, all previous invoices with items, total outstanding debt, rewards, redemption requests, and last 50 loyalty movements. It does not expose cost prices, other customers, or seller data.
 - **Forgotten PIN:** seller → **الزبائن** → the key icon next to an account-enabled customer. This revokes the old PIN and all sessions; the customer creates a new PIN from the shop with the same card code and phone.
 - **Account badge:** the customer list shows **حساب مفعل** or **لا يوجد حساب** beside each name.
 - **Rewards:** seller → **الولاء** → **مكافأة جديدة**. Set the name, description, points cost, stock (empty = unlimited), and category. Customers see active rewards in **حسابي** and can redeem them with points.
 - **Redemption lifecycle:** a customer redemption starts as **قيد التسليم**. The seller can **تم التسليم** or cancel it. Cancelling refunds the points and restores stock. Fulfilled requests cannot be cancelled.
 - **Loyalty dashboard:** seller → **الولاء** shows members, points issued/redeemed, outstanding point liability, pending redemptions, recent requests, and top rewards.
 - **Manual adjustment safety:** adjustments are idempotent and capped by **حد تعديل النقاط لكل عملية** and **حد تعديل النقاط اليومي** in **الإعدادات**.
-- **Public card privacy:** opening `?loyalty=CODE` shows the card, points, store, and member-since date, but **not** total spend or the points history. History and rewards require the PIN account.
+- **Public card privacy:** opening `?loyalty=CODE` shows the card and member-since date, but **not** points, total spend, or points history. Points, invoices, debt, rewards, and history require the PIN account.
 - **Debts:** seller → **الديون**. Shows total, overdue, due-soon, aging, WhatsApp reminders, follow-up dates, and a payment-progress bar.
 - **Debt down-payments:** choose **دين (آجل)** and type any amount in **المبلغ المدفوع**. Empty means full debt; a value is a down payment and the rest stays debt.
 - **Invoice editing:** invoice details → **تعديل**. Items, customer, discount, due date, note, and redeemed points can change. Paid amounts remain in the payment history; use **تسديد دين** for additional payments. If the new total is lower than what was already paid, the invoice is marked paid with an overpayment warning.

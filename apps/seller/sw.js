@@ -1,5 +1,5 @@
 /* Tosell seller PWA service worker */
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_PREFIX = 'tosell-seller-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 

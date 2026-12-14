@@ -1585,8 +1585,58 @@ function renderLoyalty() {
   setText('loyaltyKpiOutstanding', formatNumber(stats.outstanding_points || 0));
   setText('loyaltyKpiOutstandingValue', formatMoney(stats.outstanding_value || 0));
   setText('loyaltyKpiPending', formatNumber(stats.pending_redemptions || 0));
+  renderLoyaltyAccounts();
   renderRewards();
   renderRedemptions();
+}
+
+function renderLoyaltyAccounts() {
+  const container = document.getElementById('loyaltyAccountsList');
+  if (!container) return;
+
+  const accounts = (state.customers || [])
+    .filter((customer) => customer.account_enabled)
+    .sort((a, b) => (Number(b.points_balance) || 0) - (Number(a.points_balance) || 0)
+      || String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+
+  setText('loyaltyAccountsCount', `${formatNumber(accounts.length)} حساب`);
+
+  if (!accounts.length) {
+    container.innerHTML = `
+      <div class="empty-state" style="padding:24px">
+        <i class="fas fa-user-slash"></i>
+        <h3>لا توجد حسابات ولاء مفعلة بعد</h3>
+        <p>سيظهر هنا الزبائن الذين ينشئون حساباً من صفحة التسوق مع نقاطهم.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="table-wrapper">
+      <table class="data-table" style="min-width:640px">
+        <thead>
+          <tr><th>الزبون</th><th>الهاتف</th><th>رمز البطاقة</th><th>النقاط</th><th>الإجراءات</th></tr>
+        </thead>
+        <tbody>
+          ${accounts.map((customer) => `
+            <tr>
+              <td data-label="الزبون" class="no-label"><strong>${escapeHtml(customer.name || 'زبون')}</strong></td>
+              <td data-label="الهاتف">${customer.phone ? `<a href="tel:${escapeHtml(customer.phone)}" style="color:var(--secondary);font-weight:700;text-decoration:none">${escapeHtml(customer.phone)}</a>` : '—'}</td>
+              <td data-label="رمز البطاقة">${customer.loyalty_code ? `<span class="loyalty-code">${escapeHtml(customer.loyalty_code)}</span>` : '—'}</td>
+              <td data-label="النقاط"><span class="customer-points"><i class="fas fa-star"></i> ${formatNumber(customer.points_balance || 0)}</span></td>
+              <td data-label="الإجراءات">
+                <div class="action-icons">
+                  <button type="button" class="note-icon" title="النقاط" data-action="openPoints" data-id="${escapeHtml(customer.id)}"><i class="fas fa-star"></i></button>
+                  <button type="button" class="note-icon" title="بطاقة الولاء" data-action="openLoyaltyCard" data-id="${escapeHtml(customer.id)}"><i class="fas fa-id-card"></i></button>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
 }
 
 function renderRewards() {
@@ -1792,7 +1842,7 @@ async function refreshLoyaltyData() {
   if (!storeId) return;
   const seq = ++loyaltyRefreshSeq;
   try {
-    const [statsRes, rewardsRes, redemptionsRes] = await Promise.all([
+    const [statsRes, rewardsRes, redemptionsRes, customersRes] = await Promise.all([
       sb.rpc('seller_loyalty_dashboard'),
       sb.from('loyalty_rewards')
         .select('*')
@@ -1804,17 +1854,25 @@ async function refreshLoyaltyData() {
         .select('*, reward:loyalty_rewards!reward_id(name,points_cost), customer:customers!customer_id(name,phone)')
         .eq('store_id', storeId)
         .order('created_at', { ascending: false })
-        .limit(200)
+        .limit(200),
+      sb.from('seller_customers')
+        .select('*')
+        .eq('store_id', storeId)
+        .order('name', { ascending: true })
+        .limit(2000)
     ]);
     if (statsRes.error) throw statsRes.error;
     if (rewardsRes.error) throw rewardsRes.error;
     if (redemptionsRes.error) throw redemptionsRes.error;
+    if (customersRes.error) throw customersRes.error;
     if (seq !== loyaltyRefreshSeq) return;
 
     state.loyaltyStats = statsRes.data?.ok ? statsRes.data : null;
     state.rewards = rewardsRes.data || [];
     state.redemptions = redemptionsRes.data || [];
+    state.customers = customersRes.data || [];
     renderLoyalty();
+    renderCustomers();
     saveCache();
   } catch (error) {
     console.warn('refreshLoyaltyData failed:', error);
@@ -2081,6 +2139,8 @@ const CARD_CSS = `
   .lc-code{font-family:"Space Grotesk",ui-monospace,monospace;font-size:14px;letter-spacing:.12em;color:rgba(255,255,255,.8);position:relative;z-index:1}
   .lc-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;position:relative;z-index:1}
   .lc-metrics{display:flex;flex-direction:column;gap:2px}
+  .lc-card-tag{display:flex;flex-direction:column;gap:2px}
+  .lc-card-tag strong{font-size:12px;font-weight:700;color:rgba(255,255,255,.85);line-height:1.4}
   .lc-metrics span{font-family:"Space Grotesk",ui-monospace,monospace;font-size:8px;letter-spacing:.14em;color:rgba(255,255,255,.62);text-transform:uppercase}
   .lc-metrics strong{font-family:"Space Grotesk",ui-monospace,monospace;font-size:21px;line-height:1.1;font-weight:600}
   .lc-metrics small{font-size:9px;color:rgba(255,255,255,.7)}
@@ -2155,10 +2215,9 @@ function loyaltyCardFrontInner(model, opts = {}) {
     <div class="lc-name" dir="auto">${escapeHtml(model.name)}</div>
     <div class="lc-code">${escapeHtml(model.code)}</div>
     <div class="lc-bottom">
-      <div class="lc-metrics">
-        <span>Points</span>
-        <strong>${formatNumber(model.points)}</strong>
-        <small>≈ ${formatMoney(model.points * model.pointValue)}</small>
+      <div class="lc-card-tag">
+        <span class="lc-label">QR</span>
+        <strong>امسح الرمز لعرض البطاقة</strong>
       </div>
       <div class="lc-qr"${qrRole}>${qrHtml}</div>
     </div>
@@ -4389,7 +4448,10 @@ if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
     switchTab,
     effectivePrice,
     openModal,
-    closeModal
+    closeModal,
+    openLoyaltyCard,
+    renderInventory,
+    renderLoyaltyAccounts
   };
 }
 
