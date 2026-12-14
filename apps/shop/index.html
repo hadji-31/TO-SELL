@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="description" content="تسوق من متجر البائع، شاهد العروض، واجمع نقاط الولاء مع كل طلب.">
+  <title>متجر البائع — تسوق</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="المتجر">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+  <div id="offlineBanner" class="offline-banner" hidden>
+    <i class="fas fa-wifi"></i>
+    <span>أنت غير متصل — يتم عرض آخر بيانات محفوظة. إرسال الطلبات يتطلب اتصالاً.</span>
+  </div>
+
+  <div id="setupBanner" class="setup-banner" hidden>
+    <strong>الإعداد مطلوب:</strong>
+    افتح <code>config.js</code> وضع رابط Supabase والمفتاح العام (anon key)، ثم أعد تحميل الصفحة.
+  </div>
+
+  <header class="shop-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="الصفحة الرئيسية">
+        <span class="brand-logo" id="storeLogo"><i class="fas fa-store"></i></span>
+        <span class="brand-text">
+          <strong id="storeName">متجر البائع</strong>
+          <small id="storeTagline">تسوق بسهولة، واجمع نقاطك</small>
+        </span>
+      </a>
+
+      <nav class="header-actions" aria-label="أدوات المتجر">
+        <button class="icon-btn" data-action="openLoyalty" title="نقاطي" aria-label="نقاطي">
+          <i class="fas fa-star"></i>
+        </button>
+        <button class="icon-btn" data-action="openTrack" title="طلباتي" aria-label="طلباتي">
+          <i class="fas fa-receipt"></i>
+        </button>
+        <button class="icon-btn" data-action="openAccount" title="حسابي" aria-label="حسابي">
+          <i class="fas fa-user-circle"></i>
+        </button>
+        <button class="icon-btn cart-trigger" data-action="openCart" title="السلة" aria-label="السلة">
+          <i class="fas fa-shopping-bag"></i>
+          <span class="cart-count" id="cartCount" hidden>0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shop-main">
+    <section class="hero">
+      <div class="hero-content">
+        <span class="hero-eyebrow"><i class="fas fa-bolt"></i> طلب سريع من المتجر</span>
+        <h1 id="heroTitle">كل ما تحتاجه، من متجر البائع</h1>
+        <p id="heroSubtitle">تصفح المنتجات المتوفرة، أضفها إلى السلة، وأرسل طلبك. سيتواصل معك البائع لتأكيده.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#catalog">
+            <i class="fas fa-store"></i> تصفح المنتجات
+          </a>
+          <button class="btn btn-ghost" data-action="openLoyalty">
+            <i class="fas fa-star"></i> نقاطي
+          </button>
+        </div>
+        <div class="hero-meta" id="heroMeta"></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-card">
+          <i class="fas fa-basket-shopping"></i>
+          <span>عروض اليوم</span>
+          <strong id="heroOfferCount">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="offers-section" id="offersSection" hidden>
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">وفّر أكثر</span>
+          <h2><i class="fas fa-tags"></i> العروض الحالية</h2>
+        </div>
+      </div>
+      <div class="offers-strip" id="offersStrip"></div>
+    </section>
+
+    <section class="catalog-section" id="catalog">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">المخزون المتوفر</span>
+          <h2><i class="fas fa-boxes-stacked"></i> المنتجات</h2>
+        </div>
+        <span class="results-count" id="resultsCount"></span>
+      </div>
+
+      <div class="catalog-tools">
+        <label class="search-box">
+          <i class="fas fa-magnifying-glass"></i>
+          <input type="search" id="searchInput" placeholder="ابحث عن منتج..." autocomplete="off">
+        </label>
+        <select id="sortSelect" class="sort-select" aria-label="ترتيب المنتجات">
+          <option value="name">الاسم</option>
+          <option value="price-asc">الأرخص أولاً</option>
+          <option value="price-desc">الأغلى أولاً</option>
+          <option value="discount">أكبر تخفيض</option>
+        </select>
+      </div>
+
+      <div class="category-chips" id="categoryChips"></div>
+
+      <div id="catalogState" class="state-box" hidden>
+        <i class="fas fa-circle-exclamation"></i>
+        <p id="catalogStateText"></p>
+      </div>
+
+      <div class="products-grid" id="productsGrid"></div>
+
+      <div class="empty-state" id="emptyState" hidden>
+        <i class="fas fa-box-open"></i>
+        <h3>لا توجد منتجات مطابقة</h3>
+        <p>جرّب كلمة بحث أخرى أو اختر تصنيفاً مختلفاً.</p>
+      </div>
+    </section>
+
+    <section class="loyalty-teaser">
+      <div>
+        <span class="section-kicker">برنامج الولاء</span>
+        <h2><i class="fas fa-star"></i> اجمع نقاطك مع كل طلب</h2>
+        <p id="loyaltyTeaserText">كل عملية شراء تمنحك نقاطاً. استبدلها بخصم في طلبك القادم.</p>
+      </div>
+      <div class="loyalty-teaser-actions">
+        <button class="btn btn-primary" data-action="openLoyalty">
+          <i class="fas fa-id-card"></i> اعرض نقاطي
+        </button>
+        <button class="btn btn-ghost" data-action="openTrack">
+          <i class="fas fa-receipt"></i> تابع طلبي
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shop-footer">
+    <div>
+      <strong id="footerStoreName">متجر البائع</strong>
+      <span id="footerStoreInfo"></span>
+    </div>
+    <div class="footer-links">
+      <button class="link-btn" data-action="openLoyalty">نقاطي</button>
+      <button class="link-btn" data-action="openTrack">طلباتي</button>
+      <button class="link-btn" data-action="installApp" data-install-app hidden>تثبيت التطبيق</button>
+      <a class="link-btn" id="footerWhatsapp" href="#" target="_blank" rel="noopener" hidden>واتساب</a>
+    </div>
+  </footer>
+
+  <!-- Product detail -->
+  <div class="modal-overlay" id="productModal" aria-hidden="true">
+    <div class="modal-card product-modal-card" role="dialog" aria-modal="true" aria-labelledby="pdTitle">
+      <button class="modal-close" data-action="closeModal" data-modal="productModal" aria-label="إغلاق">&times;</button>
+      <div class="product-detail">
+        <div class="pd-media" id="pdMedia"></div>
+        <div class="pd-body">
+          <span class="pd-category" id="pdCategory"></span>
+          <h2 id="pdTitle"></h2>
+          <p class="pd-description" id="pdDescription"></p>
+          <div class="pd-price-row">
+            <div>
+              <span class="pd-price" id="pdPrice"></span>
+              <span class="pd-old-price" id="pdOldPrice"></span>
+            </div>
+            <span class="stock-pill" id="pdStock"></span>
+          </div>
+          <div class="pd-offer" id="pdOffer" hidden></div>
+          <div class="pd-qty-row">
+            <span>الكمية</span>
+            <div class="qty-control">
+              <button type="button" data-action="pdQtyDec" aria-label="إنقاص">−</button>
+              <input type="number" id="pdQty" value="1" min="1" max="99" inputmode="numeric">
+              <button type="button" data-action="pdQtyInc" aria-label="زيادة">+</button>
+            </div>
+          </div>
+          <div class="pd-actions">
+            <button class="btn btn-primary btn-block" data-action="pdAddToCart">
+              <i class="fas fa-cart-plus"></i> أضف إلى السلة
+            </button>
+            <a class="btn btn-ghost btn-block" id="pdWhatsapp" href="#" target="_blank" rel="noopener" hidden>
+              <i class="fab fa-whatsapp"></i> اسأل البائع
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart drawer -->
+  <div class="drawer-overlay" id="cartOverlay" hidden></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-hidden="true" aria-label="سلة الشراء">
+    <div class="drawer-head">
+      <div>
+        <span class="section-kicker">طلبك</span>
+        <h2><i class="fas fa-shopping-bag"></i> سلة الشراء</h2>
+      </div>
+      <button class="modal-close" data-action="closeCart" aria-label="إغلاق">&times;</button>
+    </div>
+    <div class="cart-body" id="cartBody"></div>
+    <div class="cart-foot">
+      <div class="cart-total-row">
+        <span>المجموع</span>
+        <strong id="cartTotal">0.00 دج</strong>
+      </div>
+      <p class="cart-note">الأسعار تقديرية وتُؤكد عند قبول الطلب. الدفع عند الاستلام.</p>
+      <button class="btn btn-primary btn-block btn-lg" data-action="openCheckout" id="checkoutBtn">
+        <i class="fas fa-arrow-left"></i> إتمام الطلب
+      </button>
+    </div>
+  </aside>
+
+  <!-- Checkout -->
+  <div class="modal-overlay" id="checkoutModal" aria-hidden="true">
+    <div class="modal-card checkout-card" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+      <div class="modal-head">
+        <div>
+          <span class="section-kicker">خطوة أخيرة</span>
+          <h2 id="checkoutTitle"><i class="fas fa-clipboard-check"></i> تأكيد الطلب</h2>
+        </div>
+        <button class="modal-close" data-action="closeModal" data-modal="checkoutModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="checkoutForm" class="modal-body" novalidate>
+        <div class="form-row">
+          <label class="form-field">
+            <span>الاسم الكامل *</span>
+            <input type="text" id="custName" name="name" autocomplete="name" required maxlength="80" placeholder="مثال: محمد أمين">
+          </label>
+          <label class="form-field">
+            <span>رقم الهاتف *</span>
+            <input type="tel" id="custPhone" name="phone" autocomplete="tel" required maxlength="20" placeholder="05xxxxxxxx">
+          </label>
+        </div>
+
+        <div class="form-field">
+          <span>بطاقة الولاء (اختياري)</span>
+          <input type="text" id="loyaltyCodeInput" name="loyalty_code" maxlength="20" placeholder="A7K2-9QX4" autocomplete="off">
+          <small>إن كانت لديك بطاقة، أدخل رمزها لتُضاف النقاط إلى حسابك.</small>
+        </div>
+
+        <div class="form-field">
+          <span>طريقة الاستلام</span>
+          <div class="segmented" id="fulfillmentGroup">
+            <label>
+              <input type="radio" name="fulfillment" value="pickup" checked>
+              <span><i class="fas fa-store"></i> استلام من المتجر</span>
+            </label>
+            <label>
+              <input type="radio" name="fulfillment" value="delivery">
+              <span><i class="fas fa-truck-fast"></i> توصيل</span>
+            </label>
+          </div>
+        </div>
+
+        <label class="form-field" id="addressField" hidden>
+          <span>عنوان التوصيل *</span>
+          <textarea id="custAddress" name="address" rows="2" maxlength="300" placeholder="الحي، الشارع، رقم المنزل..."></textarea>
+        </label>
+
+        <label class="form-field">
+          <span>ملاحظات (اختياري)</span>
+          <textarea id="custNote" name="note" rows="2" maxlength="500" placeholder="أي تفاصيل إضافية للبائع"></textarea>
+        </label>
+
+        <label class="honeypot" aria-hidden="true">
+          <input type="text" id="companyWebsite" tabindex="-1" autocomplete="off">
+        </label>
+
+        <div class="checkout-summary" id="checkoutSummary"></div>
+
+        <div class="form-error" id="checkoutError" hidden></div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="submitOrderBtn">
+          <i class="fas fa-paper-plane"></i> إرسال الطلب
+        </button>
+        <p class="form-hint">بإرسال الطلب، سيتواصل معك البائع لتأكيد التوفر وطريقة الدفع. لا يوجد دفع إلكتروني.</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Order confirmation -->
+  <div class="modal-overlay" id="confirmOrderModal" aria-hidden="true">
+    <div class="modal-card success-card" role="dialog" aria-modal="true" aria-labelledby="confirmOrderTitle">
+      <div class="success-icon"><i class="fas fa-check"></i></div>
+      <h2 id="confirmOrderTitle">تم إرسال طلبك</h2>
+      <p class="success-text">احتفظ برقم الطلب لمتابعته. سيتواصل معك البائع قريباً.</p>
+      <div class="code-box">
+        <span>رقم الطلب</span>
+        <strong id="confirmedOrderCode"></strong>
+        <button class="copy-btn" data-action="copyOrderCode"><i class="fas fa-copy"></i></button>
+      </div>
+      <div id="confirmedLoyalty" class="loyalty-created" hidden>
+        <i class="fas fa-star"></i>
+        <div>
+          <strong>بطاقة الولاء الخاصة بك</strong>
+          <span id="confirmedLoyaltyCode"></span>
+          <small>احفظ هذا الرمز لتعرض نقاطك لاحقاً.</small>
+        </div>
+      </div>
+      <div class="success-actions">
+        <button class="btn btn-primary" data-action="trackCurrentOrder">
+          <i class="fas fa-receipt"></i> تابع الطلب
+        </button>
+        <button class="btn btn-ghost" data-action="closeModal" data-modal="confirmOrderModal">
+          متابعة التسوق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order tracking -->
+  <div class="modal-overlay" id="trackModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="trackTitle">
+      <div class="modal-head">
+        <h2 id="trackTitle"><i class="fas fa-receipt"></i> تابع طلبك</h2>
+        <button class="modal-close" data-action="closeModal" data-modal="trackModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="trackForm" class="inline-form">
+          <input type="text" id="trackCode" placeholder="رقم الطلب (مثال: TS-ABC123)" maxlength="20" autocomplete="off">
+          <button class="btn btn-primary" type="submit"><i class="fas fa-magnifying-glass"></i> بحث</button>
+        </form>
+        <div class="form-error" id="trackError" hidden></div>
+        <div id="trackResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loyalty -->
+  <div class="modal-overlay" id="loyaltyModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="loyaltyTitle">
+      <div class="modal-head">
+        <h2 id="loyaltyTitle"><i class="fas fa-star"></i> بطاقة الولاء</h2>
+        <button class="modal-close" data-action="closeModal" data-modal="loyaltyModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="loyaltyForm" class="inline-form">
+          <input type="text" id="loyaltyCode" placeholder="رمز البطاقة (مثال: A7K2-9QX4)" maxlength="20" autocomplete="off">
+          <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i> عرض</button>
+        </form>
+        <div class="form-error" id="loyaltyError" hidden></div>
+        <div id="loyaltyResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer account -->
+  <div class="modal-overlay" id="accountModal" aria-hidden="true">
+    <div class="modal-card account-card" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+      <div class="modal-head">
+        <div>
+          <span class="section-kicker">بطاقتك الرقمية</span>
+          <h2 id="accountTitle"><i class="fas fa-user-circle"></i> حسابي</h2>
+        </div>
+        <button class="modal-close" data-action="closeModal" data-modal="accountModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="accountAuth">
+          <div class="account-tabs" role="tablist" aria-label="حسابي">
+            <button type="button" class="account-tab active" data-action="accountTab" data-tab="login" role="tab">دخول</button>
+            <button type="button" class="account-tab" data-action="accountTab" data-tab="register" role="tab">إنشاء حساب</button>
+          </div>
+
+          <form id="accountLoginForm" class="account-form" novalidate>
+            <label class="form-field">
+              <span>رقم الهاتف أو رمز البطاقة</span>
+              <input type="text" id="loginIdentifier" autocomplete="username" maxlength="24" placeholder="05xxxxxxxx أو A7K2-9QX4">
+            </label>
+            <label class="form-field">
+              <span>رمز الدخول (PIN)</span>
+              <input type="password" id="loginPin" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="••••••">
+            </label>
+            <div class="form-error" id="accountLoginError" hidden></div>
+            <button type="submit" class="btn btn-primary btn-block" id="accountLoginBtn">
+              <i class="fas fa-right-to-bracket"></i> دخول
+            </button>
+            <p class="form-hint">استخدم رقم هاتفك أو رمز بطاقتك مع رمز الدخول الذي اخترته.</p>
+          </form>
+
+          <form id="accountRegisterForm" class="account-form" novalidate hidden>
+            <label class="form-field">
+              <span>رمز بطاقة الولاء</span>
+              <input type="text" id="registerCode" autocomplete="off" maxlength="24" placeholder="A7K2-9QX4">
+            </label>
+            <label class="form-field">
+              <span>رقم الهاتف المسجل عند البائع</span>
+              <input type="tel" id="registerPhone" autocomplete="tel" maxlength="20" placeholder="05xxxxxxxx">
+            </label>
+            <div class="form-row">
+              <label class="form-field">
+                <span>رمز الدخول (4–6 أرقام)</span>
+                <input type="password" id="registerPin" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="••••••">
+              </label>
+              <label class="form-field">
+                <span>تأكيد الرمز</span>
+                <input type="password" id="registerPinConfirm" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="••••••">
+              </label>
+            </div>
+            <div class="form-error" id="accountRegisterError" hidden></div>
+            <button type="submit" class="btn btn-primary btn-block" id="accountRegisterBtn">
+              <i class="fas fa-id-card"></i> إنشاء الحساب
+            </button>
+            <p class="form-hint">يجب أن يطابق رمز البطاقة ورقم الهاتف بياناتك عند البائع. لا حاجة للبريد أو رسالة SMS.</p>
+          </form>
+
+          <button type="button" class="link-btn account-code-link" data-action="openLoyalty">
+            <i class="fas fa-star"></i> عرض بطاقة برمز فقط
+          </button>
+        </div>
+
+        <div id="accountPanel" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="./vendor/qrcode.min.js"></script>
+  <script src="./vendor/JsBarcode.all.min.js"></script>
+  <script src="./config.js"></script>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

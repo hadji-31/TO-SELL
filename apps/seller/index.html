@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#4f46e5">
+  <title>متجر البائع — لوحة التحكم</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="متجر البائع">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+
+<!-- Auth -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-card">
+    <div class="auth-icon"><i class="fas fa-store"></i></div>
+    <h1>متجر البائع</h1>
+    <p>سجّل الدخول لإدارة المخزون والطلبات والعروض ونقاط الولاء.</p>
+    <div class="auth-error" id="authError"></div>
+    <form id="loginForm" novalidate>
+      <div class="form-group">
+        <label for="loginEmail">البريد الإلكتروني</label>
+        <input type="email" id="loginEmail" autocomplete="username" required placeholder="seller@example.com">
+      </div>
+      <div class="form-group">
+        <label for="loginPassword">كلمة المرور</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" required placeholder="••••••••">
+      </div>
+      <button type="submit" class="btn btn-primary" id="loginBtn" style="width:100%;min-height:48px">
+        <i class="fas fa-right-to-bracket"></i> دخول
+      </button>
+    </form>
+    <button type="button" class="btn btn-outline" data-action="installApp" data-install-app hidden style="width:100%;margin-top:10px">
+      <i class="fas fa-download"></i> تثبيت التطبيق
+    </button>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app">
+  <header class="app-header">
+    <div class="logo"><i class="fas fa-store"></i> <span id="headerStoreName">متجر البائع</span></div>
+    <div class="header-right">
+      <span class="connection-pill" id="connectionPill"><span class="dot"></span><span class="label" id="connectionLabel">متصل</span></span>
+      <span class="user-chip" id="userChip"><i class="fas fa-user"></i> <span id="userEmail"></span></span>
+      <button class="btn btn-outline btn-sm" id="themeToggle" type="button" title="الوضع الليلي">🌙 <span>ليلي</span></button>
+      <button class="btn btn-outline btn-sm" id="signOutBtn" type="button" title="خروج"><i class="fas fa-right-from-bracket"></i> <span>خروج</span></button>
+    </div>
+  </header>
+
+  <nav class="app-tabs" id="appTabs" aria-label="أقسام المتجر">
+    <button type="button" class="app-tab active" data-tab="saleTab"><i class="fas fa-cash-register"></i> البيع</button>
+    <button type="button" class="app-tab" data-tab="ordersTab"><i class="fas fa-bell"></i> الطلبات <span class="tab-badge" id="ordersBadge">0</span></button>
+    <button type="button" class="app-tab" data-tab="inventoryTab"><i class="fas fa-boxes"></i> المخزون</button>
+    <button type="button" class="app-tab" data-tab="promotionsTab"><i class="fas fa-tags"></i> العروض</button>
+    <button type="button" class="app-tab" data-tab="customersTab"><i class="fas fa-users"></i> الزبائن</button>
+    <button type="button" class="app-tab" data-tab="loyaltyTab"><i class="fas fa-gift"></i> الولاء</button>
+    <button type="button" class="app-tab" data-tab="debtsTab"><i class="fas fa-hand-holding-dollar"></i> الديون <span class="tab-badge" id="debtsBadge">0</span></button>
+    <button type="button" class="app-tab" data-tab="invoicesTab"><i class="fas fa-file-invoice"></i> الفواتير</button>
+    <button type="button" class="app-tab" data-tab="financialTab"><i class="fas fa-chart-line"></i> المالية</button>
+    <button type="button" class="app-tab" data-tab="settingsTab"><i class="fas fa-gear"></i> الإعدادات</button>
+  </nav>
+
+  <main>
+    <!-- Sale -->
+    <section id="saleTab" class="tab-content active">
+      <div class="offline-warning" id="offlineWarning">أنت غير متصل. يمكنك تسجيل البيع، وسيُزامَن تلقائياً عند عودة الاتصال.</div>
+
+      <div class="sale-split">
+        <div class="products-section">
+          <div class="panel-head">
+            <h2><i class="fas fa-boxes-stacked"></i> المنتجات</h2>
+            <button type="button" class="btn btn-primary btn-sm" data-action="addProduct"><i class="fas fa-plus"></i> منتج</button>
+          </div>
+          <input type="search" id="productSearch" class="filter-input" placeholder="ابحث بالاسم أو الكود..." style="width:100%;margin-bottom:12px">
+          <div class="products-grid" id="productsGrid"></div>
+        </div>
+
+        <div class="cart-section">
+          <div class="panel-head">
+            <h2><i class="fas fa-shopping-cart"></i> السلة</h2>
+            <span class="cart-count" id="cartCount">0</span>
+          </div>
+
+          <div class="sale-customer-bar">
+            <div>
+              <span class="tiny muted">الزبون</span>
+              <strong id="saleCustomerLabel">زبون عابر</strong>
+              <div class="tiny muted" id="saleCustomerPoints"></div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-action="selectCustomer"><i class="fas fa-user-plus"></i> اختيار</button>
+          </div>
+
+          <div class="cart-items" id="cartItems"></div>
+
+          <div class="cart-summary">
+            <div class="form-group">
+              <label for="cartDiscount">خصم إضافي (<span class="currency-label">دج</span>)</label>
+              <input type="number" id="cartDiscount" min="0" step="0.01" value="0" class="filter-input" style="width:100%">
+            </div>
+
+            <div class="pay-grid">
+              <div class="form-group">
+                <label for="payMethod">طريقة الدفع</label>
+                <select id="payMethod" class="filter-select" style="width:100%">
+                  <option value="cash">نقدا</option>
+                  <option value="baridimob">BaridiMob</option>
+                  <option value="debt">دين (آجل)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="payAmount">المبلغ المدفوع (<span class="currency-label">دج</span>)</label>
+                <input type="number" id="payAmount" min="0" step="0.01" class="filter-input" placeholder="فارغ = كامل" style="width:100%">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="payDueDate">تاريخ السداد (للدين)</label>
+              <input type="date" id="payDueDate" class="filter-input" style="width:100%">
+            </div>
+
+            <div class="form-group">
+              <label for="redeemPoints">استخدام نقاط</label>
+              <input type="number" id="redeemPoints" min="0" step="1" value="0" class="filter-input" style="width:100%">
+            </div>
+
+            <div class="points-preview" id="pointsPreview"></div>
+
+            <div class="total-row"><span>المجموع:</span><span id="cartTotal">0.00 دج</span></div>
+
+            <div class="cart-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="clearCartBtn"><i class="fas fa-trash"></i> إفراغ</button>
+              <button type="button" class="btn btn-success btn-sm" id="confirmSaleBtn"><i class="fas fa-check"></i> تأكيد البيع</button>
+              <button type="button" class="btn btn-primary btn-sm" id="quickSaleBtn"><i class="fas fa-bolt"></i> بيع سريع</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Orders -->
+    <section id="ordersTab" class="tab-content">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2><i class="fas fa-bell"></i> طلبات المتجر</h2>
+            <span class="panel-sub">طلبات الزبائن من صفحة التسوق.</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" data-action="refreshOrders"><i class="fas fa-rotate"></i> تحديث</button>
+        </div>
+        <div id="ordersList"></div>
+      </div>
+    </section>
+
+    <!-- Inventory -->
+    <section id="inventoryTab" class="tab-content">
+      <div class="panel">
+        <div class="panel-head">
+          <h2><i class="fas fa-boxes"></i> المخزون</h2>
+          <button type="button" class="btn btn-primary btn-sm" data-action="addProduct"><i class="fas fa-plus"></i> إضافة منتج</button>
+        </div>
+        <div class="search-row">
+          <input type="search" id="inventorySearch" class="filter-input" placeholder="بحث في المخزون...">
+          <select id="inventoryFilter" class="filter-select">
+            <option value="all">الكل</option>
+            <option value="low">مخزون منخفض</option>
+            <option value="out">نافد</option>
+            <option value="unpublished">غير منشور</option>
+          </select>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>الصورة</th><th>المنتج</th><th>الكمية</th><th>سعر الشراء</th><th>سعر البيع</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+            <tbody id="inventoryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Promotions -->
+    <section id="promotionsTab" class="tab-content">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2><i class="fas fa-tags"></i> العروض والتخفيضات</h2>
+            <span class="panel-sub">أفضل عرض يُطبق تلقائياً. لا يتم تجميع العروض.</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-action="addPromotion"><i class="fas fa-plus"></i> عرض جديد</button>
+        </div>
+        <div id="promotionsList"></div>
+      </div>
+    </section>
+
+    <!-- Customers -->
+    <section id="customersTab" class="tab-content">
+      <div class="panel">
+        <div class="panel-head">
+          <h2><i class="fas fa-users"></i> الزبائن</h2>
+          <button type="button" class="btn btn-primary btn-sm" data-action="addCustomer"><i class="fas fa-plus"></i> زبون</button>
+        </div>
+        <div class="search-row">
+          <input type="search" id="customerSearch" class="filter-input" placeholder="بحث بالاسم أو الهاتف...">
+          <select id="customerFilter" class="filter-select">
+            <option value="all">الكل</option>
+            <option value="debt">عليه دين</option>
+            <option value="points">لديه نقاط</option>
+          </select>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>الاسم</th><th>الهاتف</th><th>المشتريات</th><th>الدين</th><th>النقاط</th><th>بطاقة الولاء</th><th>الإجراءات</th></tr></thead>
+            <tbody id="customersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loyalty -->
+    <section id="loyaltyTab" class="tab-content">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2><i class="fas fa-gift"></i> برنامج الولاء</h2>
+            <span class="panel-sub">النقاط، الالتزام، والمكافآت.</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" data-action="refreshLoyalty"><i class="fas fa-rotate"></i> تحديث</button>
+        </div>
+        <div class="stats-grid" id="loyaltyKpis">
+          <div class="stat-card" style="border-top-color:#6366f1">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div class="stat-title">أعضاء الولاء</div>
+            <div class="stat-value" id="loyaltyKpiMembers">0</div>
+            <div class="stat-subtitle">إجمالي الزبائن</div>
+          </div>
+          <div class="stat-card" style="border-top-color:#10b981">
+            <div class="stat-icon"><i class="fas fa-arrow-up"></i></div>
+            <div class="stat-title">نقاط مكتسبة</div>
+            <div class="stat-value" id="loyaltyKpiIssued">0</div>
+            <div class="stat-subtitle">شراء + تعديلات موجبة</div>
+          </div>
+          <div class="stat-card" style="border-top-color:#f59e0b">
+            <div class="stat-icon"><i class="fas fa-arrow-down"></i></div>
+            <div class="stat-title">نقاط مستبدلة</div>
+            <div class="stat-value" id="loyaltyKpiRedeemed">0</div>
+            <div class="stat-subtitle">خصم + مكافآت</div>
+          </div>
+          <div class="stat-card" style="border-top-color:#06b6d4">
+            <div class="stat-icon"><i class="fas fa-scale-balanced"></i></div>
+            <div class="stat-title">التزام النقاط</div>
+            <div class="stat-value" id="loyaltyKpiOutstanding">0</div>
+            <div class="stat-subtitle" id="loyaltyKpiOutstandingValue">0.00 دج</div>
+          </div>
+          <div class="stat-card" style="border-top-color:#8b5cf6">
+            <div class="stat-icon"><i class="fas fa-clipboard-check"></i></div>
+            <div class="stat-title">طلبات استبدال</div>
+            <div class="stat-value" id="loyaltyKpiPending">0</div>
+            <div class="stat-subtitle">قيد التسليم</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2><i class="fas fa-gift"></i> المكافآت</h2>
+            <span class="panel-sub">ما يمكن للزبائن استبداله بنقاطهم.</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-action="addReward"><i class="fas fa-plus"></i> مكافأة جديدة</button>
+        </div>
+        <div id="rewardsList" class="rewards-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2><i class="fas fa-clipboard-check"></i> طلبات الاستبدال</h2>
+            <span class="panel-sub">تأكيد التسليم أو الإلغاء مع إرجاع النقاط.</span>
+          </div>
+        </div>
+        <div id="redemptionsList"></div>
+      </div>
+    </section>
+
+    <!-- Debts -->
+    <section id="debtsTab" class="tab-content">
+      <div class="panel debt-hero-panel">
+        <div class="panel-head">
+          <div>
+            <h2><i class="fas fa-hand-holding-dollar"></i> الديون</h2>
+            <span class="panel-sub">ديون الزبائن، المتابعات، والتذكيرات.</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" data-action="refreshDebts"><i class="fas fa-rotate"></i> تحديث</button>
+        </div>
+        <div class="debt-summary-grid">
+          <div class="debt-summary-card primary"><span>إجمالي الديون</span><strong id="debtTotal">0.00 دج</strong></div>
+          <div class="debt-summary-card danger"><span>متأخرة</span><strong id="debtOverdue">0.00 دج</strong></div>
+          <div class="debt-summary-card warning"><span>تستحق هذا الأسبوع</span><strong id="debtDueSoon">0.00 دج</strong></div>
+          <div class="debt-summary-card"><span>زبائن مدينون</span><strong id="debtCustomers">0</strong></div>
+          <div class="debt-summary-card"><span>أقدم دين</span><strong id="debtOldest">—</strong></div>
+        </div>
+        <div id="debtAging" class="debt-aging"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2><i class="fas fa-list"></i> قائمة الديون</h2>
+          <span class="panel-sub" id="debtCount"></span>
+        </div>
+        <div class="search-row">
+          <input type="search" id="debtSearch" class="filter-input" placeholder="بحث بالاسم أو الهاتف أو رقم الفاتورة...">
+          <select id="debtFilter" class="filter-select">
+            <option value="all">كل الديون</option>
+            <option value="overdue">متأخرة</option>
+            <option value="due_soon">تستحق هذا الأسبوع</option>
+            <option value="no_date">بدون تاريخ</option>
+          </select>
+        </div>
+        <div id="debtsList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2><i class="fas fa-calendar-check"></i> متابعات اليوم</h2>
+          <button type="button" class="btn btn-outline btn-sm" data-action="refreshDebts"><i class="fas fa-rotate"></i> تحديث</button>
+        </div>
+        <div id="followupsList"></div>
+      </div>
+    </section>
+
+    <!-- Invoices -->
+    <section id="invoicesTab" class="tab-content">
+      <div class="panel">
+        <div class="panel-head">
+          <h2><i class="fas fa-file-invoice"></i> الفواتير</h2>
+          <button type="button" class="btn btn-outline btn-sm" data-action="refreshInvoices"><i class="fas fa-rotate"></i> تحديث</button>
+        </div>
+        <div class="search-row">
+          <input type="date" id="invoiceDate" class="filter-input">
+          <input type="search" id="invoiceSearch" class="filter-input" placeholder="بحث برقم أو اسم زبون...">
+          <select id="invoiceStatus" class="filter-select">
+            <option value="all">كل الحالات</option>
+            <option value="paid">مدفوعة</option>
+            <option value="partial">جزئية</option>
+            <option value="debt">دين</option>
+          </select>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>الزبون</th><th>المنتجات</th><th>الإجمالي</th><th>المتبقي</th><th>الحالة</th><th>التفاصيل</th></tr></thead>
+            <tbody id="invoicesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Financial -->
+    <section id="financialTab" class="tab-content">
+      <div class="stats-grid">
+        <div class="stat-card" style="border-top-color:#3498db"><div class="stat-icon"><i class="fas fa-chart-line"></i></div><div class="stat-title">الإيرادات</div><div class="stat-value" id="finRevenue">0.00 دج</div><div class="stat-subtitle">إجمالي الفواتير</div></div>
+        <div class="stat-card" style="border-top-color:#e67e22"><div class="stat-icon"><i class="fas fa-box"></i></div><div class="stat-title">تكلفة المبيعات</div><div class="stat-value" id="finSoldCost">0.00 دج</div><div class="stat-subtitle">تكلفة البضاعة المباعة</div></div>
+        <div class="stat-card" style="border-top-color:#27ae60"><div class="stat-icon"><i class="fas fa-trophy"></i></div><div class="stat-title">الأرباح</div><div class="stat-value" id="finProfit">0.00 دج</div><div class="stat-subtitle">الإيرادات − تكلفة المبيعات</div></div>
+        <div class="stat-card" style="border-top-color:#8e44ad"><div class="stat-icon"><i class="fas fa-credit-card"></i></div><div class="stat-title">ديون الزبائن</div><div class="stat-value" id="finDebt">0.00 دج</div><div class="stat-subtitle">مبالغ غير محصلة</div></div>
+        <div class="stat-card" style="border-top-color:#e74c3c"><div class="stat-icon"><i class="fas fa-wallet"></i></div><div class="stat-title">تكلفة المخزون</div><div class="stat-value" id="finStockCost">0.00 دج</div><div class="stat-subtitle">قيمة البضاعة الحالية</div></div>
+        <div class="stat-card" style="border-top-color:#f59e0b"><div class="stat-icon"><i class="fas fa-tags"></i></div><div class="stat-title">الخصومات</div><div class="stat-value" id="finDiscounts">0.00 دج</div><div class="stat-subtitle">خصومات + نقاط مستبدلة</div></div>
+        <div class="stat-card" style="border-top-color:#0ea5e9"><div class="stat-icon"><i class="fas fa-star"></i></div><div class="stat-title">نقاط مستحقة</div><div class="stat-value" id="finPointsLiability">0.00 دج</div><div class="stat-subtitle">قيمة نقاط الزبائن الحالية</div></div>
+        <div class="stat-card" style="border-top-color:#64748b"><div class="stat-icon"><i class="fas fa-bell"></i></div><div class="stat-title">طلبات معلقة</div><div class="stat-value" id="finPendingOrders">0</div><div class="stat-subtitle">من صفحة التسوق</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2><i class="fas fa-chart-simple"></i> مبيعات آخر 7 أيام</h2></div>
+        <div class="bar-chart" id="salesBars"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2><i class="fas fa-list"></i> آخر المبيعات</h2></div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الإيراد</th><th>التكلفة</th><th>الربح</th></tr></thead>
+            <tbody id="recentSalesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="settingsTab" class="tab-content">
+      <div class="panel">
+        <div class="panel-head"><h2><i class="fas fa-store"></i> بيانات المتجر</h2></div>
+        <div class="settings-section">
+          <div class="settings-grid">
+            <div class="form-group"><label for="setStoreName">اسم المتجر</label><input type="text" id="setStoreName" class="filter-input" style="width:100%"></div>
+            <div class="form-group"><label for="setCurrency">العملة</label><input type="text" id="setCurrency" class="filter-input" style="width:100%"></div>
+            <div class="form-group"><label for="setLowStock">حد المخزون المنخفض</label><input type="number" id="setLowStock" min="0" class="filter-input" style="width:100%"></div>
+            <div class="form-group"><label for="setPhone">الهاتف</label><input type="tel" id="setPhone" class="filter-input" style="width:100%"></div>
+            <div class="form-group"><label for="setWhatsapp">واتساب</label><input type="tel" id="setWhatsapp" class="filter-input" style="width:100%" placeholder="2135xxxxxxxx"></div>
+            <div class="form-group"><label for="setOpeningHours">ساعات العمل</label><input type="text" id="setOpeningHours" class="filter-input" style="width:100%" placeholder="من 8:00 إلى 20:00"></div>
+            <div class="form-group"><label for="setShopUrl">رابط صفحة التسوق (لرمز QR)</label><input type="url" id="setShopUrl" class="filter-input" style="width:100%" placeholder="https://shop.yourdomain.com"></div>
+          </div>
+          <div class="form-group"><label for="setAddress">العنوان</label><input type="text" id="setAddress" class="filter-input" style="width:100%"></div>
+          <button type="button" class="btn btn-success" data-action="saveStoreSettings"><i class="fas fa-save"></i> حفظ بيانات المتجر</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2><i class="fas fa-star"></i> برنامج الولاء</h2></div>
+        <div class="settings-section">
+          <label class="checkbox-row" style="margin-bottom:12px"><input type="checkbox" id="setLoyaltyEnabled"> تفعيل برنامج النقاط</label>
+          <div class="settings-grid">
+            <div class="form-group"><label for="setPointsPer100">نقاط لكل 100 دج مدفوعة</label><input type="number" id="setPointsPer100" min="0" step="0.01" class="filter-input" style="width:100%"></div>
+            <div class="form-group"><label for="setPointValue">قيمة النقطة (دج)</label><input type="number" id="setPointValue" min="0" step="0.01" class="filter-input" style="width:100%"></div>
+            <div class="form-group"><label for="setMinRedeem">الحد الأدنى للاستبدال (نقطة)</label><input type="number" id="setMinRedeem" min="0" step="1" class="filter-input" style="width:100%"></div>
+            <div class="form-group"><label for="setMaxAdjustTx">حد تعديل النقاط لكل عملية</label><input type="number" id="setMaxAdjustTx" min="0" step="1" class="filter-input" style="width:100%"></div>
+            <div class="form-group"><label for="setMaxAdjustDay">حد تعديل النقاط اليومي</label><input type="number" id="setMaxAdjustDay" min="0" step="1" class="filter-input" style="width:100%"></div>
+          </div>
+          <p class="form-hint">النقاط تُحتسب على المبلغ المدفوع فقط. دين الزبون يمنح نقاطاً عند تسديده. النقاط لا تنتهي في النسخة الحالية.</p>
+          <button type="button" class="btn btn-success" data-action="saveLoyaltySettings"><i class="fas fa-save"></i> حفظ إعدادات النقاط</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2><i class="fas fa-triangle-exclamation"></i> الجلسة</h2></div>
+        <p class="panel-sub" style="margin-bottom:10px">تسجيل الخروج ينهي الجلسة على هذا الجهاز.</p>
+        <button type="button" class="btn btn-outline" data-action="installApp" data-install-app hidden style="margin-bottom:10px"><i class="fas fa-download"></i> تثبيت التطبيق</button>
+        <button type="button" class="btn btn-danger" data-action="signOut"><i class="fas fa-right-from-bracket"></i> تسجيل الخروج</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Product modal -->
+<div class="modal-overlay" id="productModal">
+  <div class="modal-card wide">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-box"></i> <span id="productModalTitle">إضافة منتج</span></div>
+      <button class="close-modal" data-action="closeModal" data-modal="productModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editProductId">
+      <div class="form-group"><label>اسم المنتج <span class="required">*</span></label><input type="text" id="prodName" maxlength="120"></div>
+      <div class="settings-grid">
+        <div class="form-group"><label>الكود (اختياري)</label><input type="text" id="prodCode" maxlength="40"></div>
+        <div class="form-group"><label>التصنيف</label><select id="prodCategory"></select></div>
+      </div>
+      <div class="form-group"><label>الوصف (يظهر للزبائن)</label><textarea id="prodDescription" rows="2" maxlength="500"></textarea></div>
+      <div class="settings-grid">
+        <div class="form-group"><label>الكمية المتاحة <span class="required">*</span></label><input type="number" id="prodQuantity" min="0" step="0.001" value="0"><small class="form-hint" id="prodReservedHint"></small></div>
+        <div class="form-group"><label>حد المخزون المنخفض</label><input type="number" id="prodLowStock" min="0" step="1" placeholder="افتراضي"></div>
+        <div class="form-group"><label>سعر الشراء (<span class="currency-label">دج</span>)</label><input type="number" id="prodPurchase" min="0" step="0.01" value="0"></div>
+        <div class="form-group"><label>سعر البيع (<span class="currency-label">دج</span>)</label><input type="number" id="prodSell" min="0" step="0.01" value="0"></div>
+      </div>
+      <div class="settings-grid">
+        <div class="form-group"><label>سعر عرض مؤقت (اختياري)</label><input type="number" id="prodSalePrice" min="0" step="0.01" placeholder="بدون"></div>
+        <div class="form-group"><label>ينتهي العرض في</label><input type="date" id="prodSaleEnds"></div>
+      </div>
+      <label class="checkbox-row" style="margin-bottom:12px"><input type="checkbox" id="prodPublished" checked> نشر المنتج في صفحة التسوق</label>
+      <div class="form-group">
+        <label>صورة المنتج</label>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div id="prodImagePreview" style="width:86px;height:86px;border-radius:12px;background:var(--light);border:1px dashed var(--light-gray);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--gray)"><i class="fas fa-image"></i></div>
+          <button type="button" class="btn btn-outline btn-sm" data-action="pickProductImage"><i class="fas fa-camera"></i> اختر صورة</button>
+          <button type="button" class="btn btn-outline btn-sm" data-action="removeProductImage">إزالة</button>
+        </div>
+        <input type="file" id="productImageInput" accept="image/*" hidden>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" data-action="closeModal" data-modal="productModal">إلغاء</button>
+        <button type="button" class="btn btn-success" data-action="saveProduct"><i class="fas fa-save"></i> حفظ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Customer modal -->
+<div class="modal-overlay" id="customerModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-user"></i> <span id="customerModalTitle">إضافة زبون</span></div>
+      <button class="close-modal" data-action="closeModal" data-modal="customerModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editCustomerId">
+      <div class="form-group"><label>الاسم <span class="required">*</span></label><input type="text" id="custName" maxlength="100"></div>
+      <div class="form-group"><label>الهاتف</label><input type="tel" id="custPhone" maxlength="20"></div>
+      <div class="form-group"><label>ملاحظات</label><textarea id="custNotes" rows="2" maxlength="500"></textarea></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" data-action="closeModal" data-modal="customerModal">إلغاء</button>
+        <button type="button" class="btn btn-success" data-action="saveCustomer"><i class="fas fa-save"></i> حفظ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Customer select -->
+<div class="modal-overlay" id="customerSelectModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-user-check"></i> اختيار الزبون</div>
+      <button class="close-modal" data-action="closeModal" data-modal="customerSelectModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="search" id="customerSelectSearch" class="filter-input" placeholder="ابحث بالاسم أو الهاتف..." style="width:100%;margin-bottom:10px">
+      <div id="customerSelectList" style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
+      <button type="button" class="btn btn-outline btn-sm" data-action="newCustomerFromSale" style="width:100%;margin-top:10px"><i class="fas fa-plus"></i> زبون جديد</button>
+    </div>
+  </div>
+</div>
+
+<!-- Promotion modal -->
+<div class="modal-overlay" id="promotionModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-tags"></i> <span id="promotionModalTitle">عرض جديد</span></div>
+      <button class="close-modal" data-action="closeModal" data-modal="promotionModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editPromotionId">
+      <div class="form-group"><label>اسم العرض <span class="required">*</span></label><input type="text" id="promoName" maxlength="100" placeholder="مثال: خصم نهاية الأسبوع"></div>
+      <div class="settings-grid">
+        <div class="form-group"><label>النوع</label><select id="promoKind"><option value="percent">نسبة %</option><option value="fixed">مبلغ ثابت (دج)</option></select></div>
+        <div class="form-group"><label>القيمة <span class="required">*</span></label><input type="number" id="promoValue" min="0.01" step="0.01"></div>
+      </div>
+      <div class="form-group"><label>النطاق</label>
+        <select id="promoScope">
+          <option value="store">كل المنتجات</option>
+          <option value="category">تصنيف محدد</option>
+          <option value="product">منتج محدد</option>
+        </select>
+      </div>
+      <div class="form-group" id="promoTargetWrap" hidden><label>الهدف</label><select id="promoTarget"></select></div>
+      <div class="settings-grid">
+        <div class="form-group"><label>يبدأ في</label><input type="datetime-local" id="promoStarts"></div>
+        <div class="form-group"><label>ينتهي في</label><input type="datetime-local" id="promoEnds"></div>
+      </div>
+      <label class="checkbox-row" style="margin-bottom:12px"><input type="checkbox" id="promoActive" checked> العرض نشط</label>
+      <p class="form-hint">إذا تعددت العروض، يُطبق أقل سعر. لا يتم تجميع الخصومات.</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" data-action="closeModal" data-modal="promotionModal">إلغاء</button>
+        <button type="button" class="btn btn-success" data-action="savePromotion"><i class="fas fa-save"></i> حفظ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Order modal -->
+<div class="modal-overlay" id="orderModal">
+  <div class="modal-card wide">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-receipt"></i> طلب <span id="orderModalCode"></span></div>
+      <button class="close-modal" data-action="closeModal" data-modal="orderModal">&times;</button>
+    </div>
+    <div class="modal-body" id="orderModalBody"></div>
+  </div>
+</div>
+
+<!-- Invoice modal -->
+<div class="modal-overlay" id="invoiceModal">
+  <div class="modal-card wide">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-file-invoice"></i> فاتورة <span id="invoiceModalNumber"></span></div>
+      <button class="close-modal" data-action="closeModal" data-modal="invoiceModal">&times;</button>
+    </div>
+    <div class="modal-body" id="invoiceModalBody"></div>
+  </div>
+</div>
+
+<!-- Pay debt modal -->
+<div class="modal-overlay" id="payDebtModal">
+  <div class="modal-card narrow">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-hand-holding-dollar"></i> تسديد دين</div>
+      <button class="close-modal" data-action="closeModal" data-modal="payDebtModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="payDebtInvoiceId">
+      <p class="modal-sub" id="payDebtSummary"></p>
+      <div class="form-group"><label>المبلغ <span class="required">*</span></label><input type="number" id="payDebtAmount" min="0.01" step="0.01" class="filter-input" style="width:100%"></div>
+      <div class="form-group"><label>طريقة الدفع</label><select id="payDebtMethod" class="filter-select" style="width:100%"><option value="cash">نقدا</option><option value="baridimob">BaridiMob</option></select></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" data-action="closeModal" data-modal="payDebtModal">إلغاء</button>
+        <button type="button" class="btn btn-success" data-action="saveDebtPayment"><i class="fas fa-check"></i> تأكيد</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Points modal -->
+<div class="modal-overlay" id="pointsModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-star"></i> نقاط <span id="pointsCustomerName"></span></div>
+      <button class="close-modal" data-action="closeModal" data-modal="pointsModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="pointsCustomerId">
+      <div class="points-hero" id="pointsHero"></div>
+      <div class="form-group"><label>تعديل النقاط (+ / −)</label><input type="number" id="pointsAdjust" step="1" placeholder="مثال: 50 أو -20" class="filter-input" style="width:100%"></div>
+      <div class="form-group"><label>السبب</label><input type="text" id="pointsNote" maxlength="200" placeholder="تصحيح، هدية، ..." class="filter-input" style="width:100%"></div>
+      <button type="button" class="btn btn-primary btn-sm" data-action="savePointsAdjust" style="margin-bottom:14px"><i class="fas fa-plus-minus"></i> تطبيق التعديل</button>
+      <h3 style="font-size:13px;font-weight:800;margin-bottom:8px">آخر الحركات</h3>
+      <ul class="points-history" id="pointsHistory"></ul>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Invoice Modal -->
+<div class="modal-overlay" id="editInvoiceModal">
+  <div class="modal-card wide">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-pen"></i> تعديل الفاتورة <span id="editInvoiceTitle"></span></div>
+      <button class="close-modal" data-action="closeModal" data-modal="editInvoiceModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editInvoiceId">
+      <div class="form-group">
+        <label for="editInvoiceCustomer">الزبون</label>
+        <select id="editInvoiceCustomer"></select>
+      </div>
+      <div class="form-group">
+        <label>المنتجات</label>
+        <div id="editInvoiceItems"></div>
+        <div class="edit-add-row">
+          <select id="editInvoiceAddSelect"></select>
+          <button type="button" class="btn btn-primary btn-sm" data-action="editInvoiceAddProduct"><i class="fas fa-plus"></i> إضافة</button>
+        </div>
+      </div>
+      <div class="settings-grid">
+        <div class="form-group"><label for="editInvoiceDiscount">خصم إضافي (<span class="currency-label">دج</span>)</label><input type="number" id="editInvoiceDiscount" min="0" step="0.01" class="filter-input" style="width:100%"></div>
+        <div class="form-group"><label for="editInvoiceDue">تاريخ السداد</label><input type="date" id="editInvoiceDue" class="filter-input" style="width:100%"></div>
+        <div class="form-group"><label for="editInvoiceRedeem">نقاط مستبدلة</label><input type="number" id="editInvoiceRedeem" min="0" step="1" class="filter-input" style="width:100%"></div>
+        <div class="form-group"><label for="editInvoiceNote">ملاحظة</label><input type="text" id="editInvoiceNote" maxlength="300" class="filter-input" style="width:100%"></div>
+      </div>
+      <div class="confirm-summary" id="editInvoiceSummary"></div>
+      <p class="form-hint">المبلغ المدفوع محفوظ في سجل الدفعات. استخدم «تسديد دين» لإضافة دفعة.</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" data-action="closeModal" data-modal="editInvoiceModal">إلغاء</button>
+        <button type="button" class="btn btn-success" data-action="editInvoiceSave"><i class="fas fa-save"></i> حفظ التعديلات</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Debt Follow-up Modal -->
+<div class="modal-overlay" id="followupModal">
+  <div class="modal-card narrow">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-calendar-check"></i> متابعة دين <span id="followupInvoiceLabel"></span></div>
+      <button class="close-modal" data-action="closeModal" data-modal="followupModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="followupInvoiceId">
+      <div class="form-group"><label for="followupDate">تاريخ المتابعة</label><input type="date" id="followupDate" class="filter-input" style="width:100%"></div>
+      <div class="form-group"><label for="followupNote">ملاحظة</label><textarea id="followupNote" rows="2" maxlength="300" class="filter-input" style="width:100%" placeholder="وعد الزبون بالدفع، اتصل لاحقاً..."></textarea></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" data-action="closeModal" data-modal="followupModal">إلغاء</button>
+        <button type="button" class="btn btn-success" data-action="saveFollowup"><i class="fas fa-check"></i> حفظ المتابعة</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reward Modal -->
+<div class="modal-overlay" id="rewardModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-gift"></i> <span id="rewardModalTitle">مكافأة جديدة</span></div>
+      <button class="close-modal" data-action="closeModal" data-modal="rewardModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="rewardId">
+      <div class="form-group"><label for="rewardName">اسم المكافأة</label><input type="text" id="rewardName" maxlength="120" class="filter-input" style="width:100%"></div>
+      <div class="form-group"><label for="rewardDescription">الوصف</label><textarea id="rewardDescription" rows="2" maxlength="500" class="filter-input" style="width:100%"></textarea></div>
+      <div class="settings-grid">
+        <div class="form-group"><label for="rewardCost">التكلفة (نقطة)</label><input type="number" id="rewardCost" min="1" step="1" class="filter-input" style="width:100%"></div>
+        <div class="form-group"><label for="rewardStock">المخزون (فارغ = غير محدود)</label><input type="number" id="rewardStock" min="0" step="1" class="filter-input" style="width:100%"></div>
+        <div class="form-group"><label for="rewardCategory">التصنيف</label><input type="text" id="rewardCategory" maxlength="80" class="filter-input" style="width:100%" placeholder="مثال: خصم، هدية"></div>
+      </div>
+      <label class="checkbox-row" style="margin-top:10px"><input type="checkbox" id="rewardActive" checked> مكافأة مفعّلة</label>
+      <div class="form-actions" style="margin-top:14px">
+        <button type="button" class="btn btn-outline" data-action="closeModal" data-modal="rewardModal">إلغاء</button>
+        <button type="button" class="btn btn-success" data-action="saveReward"><i class="fas fa-save"></i> حفظ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Loyalty Card Modal -->
+<div class="modal-overlay" id="loyaltyCardModal">
+  <div class="modal-card wide">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-id-card"></i> بطاقة الولاء</div>
+      <button class="close-modal" data-action="closeModal" data-modal="loyaltyCardModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="cardCustomerId">
+      <div id="cardPreview" class="loyalty-card-preview"></div>
+      <div id="cardShopUrlHint" class="form-hint" hidden></div>
+      <div class="card-actions">
+        <button type="button" class="btn btn-primary btn-sm" data-action="printLoyaltyCard"><i class="fas fa-print"></i> طباعة</button>
+        <button type="button" class="btn btn-outline btn-sm" data-action="downloadLoyaltyCard"><i class="fas fa-download"></i> PNG</button>
+        <button type="button" class="btn btn-success btn-sm" data-action="shareLoyaltyCard"><i class="fab fa-whatsapp"></i> مشاركة</button>
+        <button type="button" class="btn btn-outline btn-sm" data-action="copyLoyaltyLink"><i class="fas fa-copy"></i> نسخ الرابط</button>
+        <button type="button" class="btn btn-outline btn-sm" data-action="regenerateLoyaltyCode"><i class="fas fa-rotate"></i> رمز جديد</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-card confirm-card">
+    <div class="modal-body">
+      <div class="confirm-icon c-danger" id="confirmIcon"><i class="fas fa-exclamation-triangle"></i></div>
+      <div class="confirm-title" id="confirmTitle">تأكيد</div>
+      <div class="confirm-msg" id="confirmMsg"></div>
+      <div class="form-actions" style="justify-content:center;margin-top:8px">
+        <button type="button" class="btn btn-outline" id="confirmCancelBtn" style="min-width:110px">إلغاء</button>
+        <button type="button" class="btn btn-danger" id="confirmOkBtn" style="min-width:110px">تأكيد</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+<div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div><span id="loadingText">جاري التحميل...</span></div>
+
+<script src="./vendor/qrcode.min.js"></script>
+<script src="./vendor/JsBarcode.all.min.js"></script>
+<script src="./vendor/html2canvas.min.js"></script>
+<script src="./config.js"></script>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>
